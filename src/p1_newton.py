@@ -1,172 +1,147 @@
 """
-Interpolación Polinomial (Lagrange, Newton, Hermite)
-Solo usa la biblioteca estándar de Python (math y fractions).
-Ejecutar:  python interpolacion.py
+Pregunta 1 — Recuperar el dato perdido P(48) con interpolación de Newton.
+Ejecutar desde la raíz del repo:  python src/p1_newton.py
 """
-import math
-from fractions import Fraction
+import csv
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+RESULTS = Path(__file__).resolve().parent.parent / "results"
 
 
-# Herramientas de polinomios: un polinomio es una lista de coeficientes
-# [c0, c1, c2, ...]  ->  c0 + c1*x + c2*x^2 + ...
-# Funciona con float y con Fraction (para resultados exactos).
-def p_sumar(p, q):
-    n = max(len(p), len(q))
-    p = p + [0] * (n - len(p))
-    q = q + [0] * (n - len(q))
-    return [a + b for a, b in zip(p, q)]
-
-
-def p_mult(p, q):
-    r = [0] * (len(p) + len(q) - 1)
-    for i, a in enumerate(p):
-        for j, b in enumerate(q):
-            r[i + j] += a * b
-    return r
-
-
-def p_escalar(p, k):
-    return [k * a for a in p]
-
-
-def p_evaluar(p, x):
-    r = 0
-    for c in reversed(p):  # Horner
-        r = r * x + c
-    return r
-
-
-def p_derivar(p):
-    return [i * p[i] for i in range(1, len(p))] or [0]
-
-
-def p_texto(p, decimales=6):
-    """Polinomio como texto, de mayor a menor grado."""
-    terminos = []
-    for i in range(len(p) - 1, -1, -1):
-        c = p[i]
-        if c == 0:
-            continue
-        if isinstance(c, Fraction):
-            txt = str(abs(c)) if c.denominator == 1 else f"({abs(c)})"
-        else:
-            txt = f"{abs(c):.{decimales}f}"
-        if i == 0:
-            t = txt
-        elif i == 1:
-            t = f"{txt}x"
-        else:
-            t = f"{txt}x^{i}"
-        signo = "-" if c < 0 else "+"
-        terminos.append((signo, t))
-    if not terminos:
-        return "0"
-    s = ("-" if terminos[0][0] == "-" else "") + terminos[0][1]
-    for signo, t in terminos[1:]:
-        s += f" {signo} {t}"
-    return s
+# Métodos
+def leer_csv(nombre, col_x, col_y):
+    """Devuelve dict {x: y}; las celdas vacías (sin dato) se omiten."""
+    datos = {}
+    with open(DATA / nombre, encoding="utf-8") as f:
+        for fila in csv.DictReader(f):
+            if fila[col_y].strip():
+                datos[float(fila[col_x])] = float(fila[col_y])
+    return datos
 
 
 def tabla_diferencias(xs, ys):
-    """Tabla triangular: tabla[j][k] = f[x_k, ..., x_{k+j}]."""
+    """tabla[j][k] = f[x_k, ..., x_{k+j}]  (sirve para nodos NO equiespaciados)."""
     n = len(xs)
     tabla = [list(ys)]
     for j in range(1, n):
-        anterior = tabla[-1]
-        col = [(anterior[k + 1] - anterior[k]) / (xs[k + j] - xs[k])
-               for k in range(n - j)]
-        tabla.append(col)
+        ant = tabla[-1]
+        tabla.append([(ant[k + 1] - ant[k]) / (xs[k + j] - xs[k])
+                      for k in range(n - j)])
     return tabla
 
 
-def newton_progresivo(xs, tabla, x, grado=None):
-    """N(x) con la diagonal superior (parte desde x0)."""
-    n = len(xs) - 1 if grado is None else grado
+def newton_progresivo(xs, tabla, x):
+    """Diagonal superior: parte desde x0."""
     r, prod = 0.0, 1.0
-    for j in range(n + 1):
+    for j in range(len(xs)):
         r += tabla[j][0] * prod
         prod *= (x - xs[j])
     return r
 
 
-def newton_regresivo(xs, tabla, x, grado=None):
-    """N(x) con la diagonal inferior (parte desde xn, hacia atrás)."""
+def newton_regresivo(xs, tabla, x):
+    """Diagonal inferior: parte desde xn hacia atrás."""
     m = len(xs) - 1
-    n = m if grado is None else grado
     r, prod = 0.0, 1.0
-    for j in range(n + 1):
+    for j in range(m + 1):
         r += tabla[j][m - j] * prod   # f[x_{m-j}, ..., x_m]
         prod *= (x - xs[m - j])
     return r
 
 
-def imprimir_tabla(xs, tabla, dec=6):
+def tabla_markdown(xs, tabla, dec=4, var="t", unidad=""):
     n = len(xs)
-    encabezado = f"{'k':>2} {'x_k':>6} " + " ".join(
-        f"{('f[ ]' if j == 0 else f'd.d.{j}'):>12}" for j in range(n))
-    print(encabezado)
+    enc = f"| k | {var}_k | f[ ] {unidad} | " + " | ".join(f"Orden {j}" for j in range(1, n)) + " |"
+    sep = "|" + "---|" * (n + 2)
+    filas = [enc, sep]
     for k in range(n):
-        fila = f"{k:>2} {xs[k]:>6.2f} "
-        for j in range(n - k):
-            fila += f"{tabla[j][k]:>12.{dec}f} "
-        print(fila)
+        celdas = [f"{tabla[j][k]:.{dec}f}" if k < n - j else "" for j in range(n)]
+        filas.append(f"| {k} | {xs[k]:g} | " + " | ".join(celdas) + " |")
+    return "\n".join(filas)
 
 
-def cota_error(K, xs, x):
-    """E(x) <= K/(n+1)! * |x-x0|...|x-xn|."""
-    prod = 1.0
-    for xi in xs:
-        prod *= abs(x - xi)
-    return K / math.factorial(len(xs)) * prod
+# leer csv
+lluvia = leer_csv("lluvia_talca.csv", "t_h", "P_mm")
+S = [39, 42, 45, 51, 54]
+ys = [lluvia[t] for t in S]
+t = 48
+P_REAL = 82.4
 
+# P1.1
+print("\n-- P1.1  Tabla de diferencias divididas, S =", S, "(no equiespaciados)")
+tabla = tabla_diferencias(S, ys)
+md_tabla = tabla_markdown(S, tabla, unidad="[mm]")
+print(md_tabla)
+print("\nDesarrollo (orden 1):")
+for k in range(4):
+    print(f"  f[{S[k]},{S[k+1]}] = ({ys[k+1]} - {ys[k]})/({S[k+1]} - {S[k]}) "
+          f"= {tabla[1][k]:.4f} mm/h")
 
-def titulo(t):
-    print("\n" + "=" * 70)
-    print(t)
-    print("=" * 70)
+# P1.2
+print("\n-- P1.2  Elección de fórmula y estimación de P(48)")
+d0, dn = abs(t - S[0]), abs(t - S[-1])
+print(f"  |48 - x0| = {d0},  |48 - x4| = {dn}  ->  más cerca de x4 = {S[-1]}: "
+      "fórmula REGRESIVA")
+b = [tabla[j][4 - j] for j in range(5)]  # diagonal inferior
+factores = ["", "(t-54)", "(t-54)(t-51)", "(t-54)(t-51)(t-45)",
+            "(t-54)(t-51)(t-45)(t-42)"]
+N_txt = f"{b[0]:.4f}"
+for j in range(1, 5):
+    N_txt += f" {'-' if b[j] < 0 else '+'} {abs(b[j]):.6f}{factores[j]}"
+print("\n  N(t) = " + N_txt)
+print("  (coeficientes de orden alto con 6 decimales para no perder precisión)")
 
+terminos, prod = [], 1.0
+for j in range(5):
+    terminos.append(b[j] * prod)
+    prod *= (t - S[4 - j])
+print("\n  Reemplazo en t = 48 (término a término):")
+for j, v in enumerate(terminos):
+    print(f"    término {j}: {v:+.4f}")
+P48_reg = newton_regresivo(S, tabla, t)
+P48_prog = newton_progresivo(S, tabla, t)
+print(f"\n  P(48) regresiva  = {P48_reg:.4f} mm")
+print(f"  P(48) progresiva = {P48_prog:.4f} mm")
+print("  -> Mismo resultado: el polinomio de grado <= 4 por 5 nodos es único;\n"
+      "     solo cambia el orden en que se suman los términos.")
 
-DATOS_X = [2.0, 2.2, 2.4, 2.6, 2.8]
-DATOS_Y = [0.510376, 0.520784, 0.510415, 0.481331, 0.435916]
+# P1.3
+print("\n-- P1.3  Error estimado agregando el nodo t = 57")
+S6 = S + [57]
+tabla6 = tabla_diferencias(S6, [lluvia[x] for x in S6])
+f5 = tabla6[5][0]
+producto = 1.0
+for x in S:
+    producto *= (t - x)
+E_est = f5 * producto
+print(f"  P(57) = {lluvia[57]} mm")
+print(f"  f[x0,...,x5] = {f5:.8f}")
+print(f"  (48-39)(48-42)(48-45)(48-51)(48-54) = {producto:.0f}")
+print(f"  Error estimado = {f5:.8f} * {producto:.0f} = {E_est:.4f} mm")
+print(f"  (P(48) con 6 nodos = {P48_prog + E_est:.4f} mm)")
 
+# P1.4
+print("\n-- P1.4  Comparación con el dato real P(48) = 82,4 mm")
+E_real = P_REAL - P48_reg
+print(f"  Error real (real - estimado) = {P_REAL} - {P48_reg:.4f} = {E_real:.4f} mm")
+print(f"  Error absoluto = {abs(E_real):.4f} mm")
+print(f"  Error relativo = {abs(E_real) / P_REAL:.4f} ({abs(E_real) / P_REAL * 100:.2f} %)")
+print(f"  Error estimado (P1.3) = {E_est:.4f} mm")
+mismo_signo = (E_real > 0) == (E_est > 0)
+print(f"  Signo: {'IGUAL' if mismo_signo else 'DISTINTO'}  |  "
+      f"razón real/estimado = {E_real / E_est:.4f}")
 
-def ejercicio_3():
-    titulo("EJERCICIO 3 (Newton): aproximar f(2.7) con 5 puntos")
-    tabla = tabla_diferencias(DATOS_X, DATOS_Y)
-    imprimir_tabla(DATOS_X, tabla)
-    x = 2.7
-    print(f"\n  {'Grado':>5} {'Progresiva':>14} {'Regresiva':>14}")
-    for g in range(1, len(DATOS_X)):
-        print(f"  {g:>5} {newton_progresivo(DATOS_X, tabla, x, g):>14.6f} "
-              f"{newton_regresivo(DATOS_X, tabla, x, g):>14.6f}")
-    print(f"\n  f(2.7) ~ {newton_regresivo(DATOS_X, tabla, x):.6f}  (grado 4)")
-    return newton_regresivo(DATOS_X, tabla, x)
-
-
-def ejercicio_4(valor_anterior):
-    titulo("EJERCICIO 4 (Newton, ampliación): agregar (3.0, 0.421215)")
-    xs = DATOS_X + [3.0]
-    ys = DATOS_Y + [0.421215]
-    tabla = tabla_diferencias(xs, ys)
-    imprimir_tabla(xs, tabla)
-    x = 2.7
-    nuevo = newton_regresivo(xs, tabla, x)
-    print(f"\n  Nueva diagonal (coef. agregados): f[x1..x5] = {tabla[4][1]:.6f}, "
-          f"f[x0..x5] = {tabla[5][0]:.6f}")
-    print(f"\n  f(2.7) con 5 puntos = {valor_anterior:.6f}")
-    print(f"  f(2.7) con 6 puntos = {nuevo:.6f}")
-    print(f"  Diferencia          = {abs(nuevo - valor_anterior):.6e}")
-
-
-def validar_ejemplos_clase():
-    """Comprueba que el código reproduce los ejemplos del apunte."""
-    titulo("VALIDACIÓN con los ejemplos de la clase")
-    xs = [0, 0.5, 1]
-    t = tabla_diferencias(xs, [math.exp(x) for x in xs])
-    print(f"  Newton   e^0.3     = {newton_progresivo(xs, t, 0.3):.6f}   (apunte: 1.338732)")
-
-
-if __name__ == "__main__":
-    validar_ejemplos_clase()
-    v = ejercicio_3()
-    ejercicio_4(v)
+# resultados
+RESULTS.mkdir(exist_ok=True)
+(RESULTS / "p1_resultados.md").write_text(
+    "# Pregunta 1\n\n## Tabla de diferencias divididas\n\n" + md_tabla +
+    f"\n\n| Resultado | Valor |\n|---|---|\n"
+    f"| P(48) regresiva | {P48_reg:.4f} mm |\n"
+    f"| P(48) progresiva | {P48_prog:.4f} mm |\n"
+    f"| f[x0..x5] | {f5:.8f} |\n"
+    f"| Error estimado | {E_est:.4f} mm |\n"
+    f"| Error real | {E_real:.4f} mm |\n"
+    f"| Error relativo | {abs(E_real) / P_REAL * 100:.2f} % |\n",
+    encoding="utf-8")
+print("\n  -> results/p1_resultados.md")
