@@ -2,7 +2,7 @@
 
 **Nombre:** Belén Parra Fierro  **RUT:**  21.733.307-5 **Sección:** 2
 
-**Nombre:** Cristóbal Pereira Saez  **RUT:**  **Sección:** 2
+**Nombre:** Cristóbal Pereira Sáez  **RUT:**  21.636.321-3 **Sección:** 2
 
 Todos los resultados se obtienen con los scripts de `src/` y se muestran con 4 decimales.
 
@@ -24,6 +24,12 @@ Reemplazo (orden 1):
 - f[42, 45] = (78,4 − 77,1) / (45 − 42) = 0,4333 mm/h
 - f[45, 51] = (90,6 − 78,4) / (51 − 45) = 2,0333 mm/h
 - f[51, 54] = (96,8 − 90,6) / (54 − 51) = 2,0667 mm/h
+
+Órdenes superiores (un ejemplo de cada uno; el resto se calcula igual):
+
+- Orden 2: f[39, 42, 45] = (0,4333 − 0,9000) / (45 − 39) = −0,0778
+- Orden 3: f[39, …, 51] = (0,1778 − (−0,0778)) / (51 − 39) = 0,0213
+- Orden 4: f[39, …, 54] = (−0,0145 − 0,0213) / (54 − 39) = −0,0024
 
 | k | t_k [h] | P(t_k) [mm] | Orden 1 | Orden 2  | Orden 3  | Orden 4  |
 | - | ------- | ----------- | ------- | -------- | -------- | -------- |
@@ -132,7 +138,7 @@ t = [−1649,6100 ± √(1649,6100² − 4(−989,9250)(1874,6800))] / (2 · (�
 
 Fecha: 2,4419 días después del 22 jun 00:00 → 24 jun + 0,4419 · 24 h = 10,61 h → **24 de junio de 2023, ≈ 10:36 GMT** (≈ 06:36 hora de Chile, UTC−4).
 
-### P2.4 Peak con grado 2, S =
+### P2.4 Peak con grado 2, S = {1, 2, 3}
 
 Sistema 3 × 3 de Vandermonde: P₂(t) = −1155,0450t² + 5504,4050t − 906,8600 [m³/s]
 
@@ -152,15 +158,174 @@ Los dos peaks difieren en ≈ 1,4 h y 113,30 m³/s (≈ 2 %). Ambos son **interp
 
 ## Pregunta 3 — Diferenciación numérica
 
-_(pendiente)_
+### P3.1 Intensidad de la lluvia (h = 3 h)
+
+Fórmula central de 3 puntos: P′(t) ≈ [P(t + h) − P(t − h)] / (2h)
+
+| t [h] | Reemplazo | P′(t) [mm/h] |
+| --- | --- | --- |
+| 6 | (23,6 − 1,4) / 6 | 3,7000 |
+| 18 | (53,0 − 36,7) / 6 | 2,7167 |
+| 30 | (70,7 − 55,8) / 6 | 2,4833 |
+| 54 | (102,2 − 90,6) / 6 | 1,9333 |
+| 78 | (149,7 − 122,7) / 6 | 4,5000 |
+
+La mayor intensidad de la tabla es **4,5000 mm/h en t = 78 h** (25 de junio, 06:00).
+
+**Interpretación:** Interpretación: en torno a las 78 h (25 de junio, 06:00) la lluvia acumulada creció en promedio 4,5 mm por cada hora, la mayor intensidad entre los cinco instantes calculados. Es un promedio entre las 75 y las 81 h, no la intensidad exacta de ese momento.
+
+### P3.2 P′(78) con h = 1 h
+
+P′(78) ≈ [P(79) − P(77)] / 2 = (148,7 − 141,5) / 2 = **3,6000 mm/h**
+
+Con h = 3 h se obtuvo 4,5000 mm/h (diferencia: 0,9000 mm/h).
+
+**Interpretación:** h = 1 h representa mejor las 06:00, porque usa datos más cercanos y el error de la fórmula central es de orden h². Con h = 3 h se mezcla un tramo muy lluvioso (25,5 mm entre 75 y 78 h) con uno casi seco (1,5 mm entre 78 y 81 h). Como la lluvia cambia tan bruscamente, 3,6000 mm/h sigue siendo una aproximación.
+
+### P3.3 Agua por hora sobre Talca
+
+4,5000 mm/h = 0,0045 m/h; área = 232 km² = 232000000 m²
+
+V = 0,0045 m/h · 232000000 m² = **1044000,0000 m³/h**
+
+**Interpretación:** sobre la comuna caían cerca de 1 millón de m³ de agua por hora, es decir, unas 418 piscinas olímpicas (≈ 290 m³/s), más que el caudal del Maule antes del temporal (268,15 m³/s). Supone que llovió igual en toda la comuna.
+
+### P3.4 Variación del caudal (h = 1 día)
+
+Q′(t) ≈ [Q(t + 1) − Q(t − 1)] / 2
+
+| t [días] | Reemplazo | Q′(t) [(m³/s)/día] |
+| --- | --- | --- |
+| 1 | (5481,77 − 1072,99) / 2 | 2204,3900 |
+| 2 | (5210,95 − 3442,50) / 2 | 884,2250 |
+| 3 | (3530,83 − 5481,77) / 2 | −975,4700 |
+| 4 | (2414,46 − 5210,95) / 2 | −1398,2450 |
+| 5 | (1980,53 − 3530,83) / 2 | −775,1500 |
+| 6 | (1658,59 − 2414,46) / 2 | −377,9350 |
+| 7 | (1457,81 − 1980,53) / 2 | −261,3600 |
+
+- Subió más rápido: t = 1 (23 de junio), 2204,3900 (m³/s)/día.
+- Bajó más rápido: t = 4 (26 de junio), −1398,2450 (m³/s)/día.
+- Q′ cambia de signo entre t = 2 y t = 3 (24 y 25 de junio).
+
+**Interpretación:** Q′ positivo indica que el río subía y negativo que bajaba, así que el máximo está entre t = 2 y t = 3 días (24 y 25 de junio). Esto concuerda con la Pregunta 2, donde t* = 2,4419 días.
+
+---
 
 ## Pregunta 4 — Integración de Newton-Cotes
 
-_(pendiente)_
+Intervalo t ∈ [0, 12] días, h = 1 día = 86400 s. Cada bloque multiplica h por su suma ponderada.
+
+### P4.1 Trapecio (12 tramos)
+
+Por bloque: V = (h/2)(Q₀ + Q₁)
+
+| Bloque [días] | Suma ponderada [m³/s] | V [Mm³] |
+| --- | --- | --- |
+| [0, 1] | 1072,99 + 3442,50 | 195,0692 |
+| [1, 2] | 3442,50 + 5481,77 | 385,5285 |
+| [2, 3] | 5481,77 + 5210,95 | 461,9255 |
+| [3, 4] | 5210,95 + 3530,83 | 377,6449 |
+| [4, 5] | 3530,83 + 2414,46 | 256,8365 |
+| [5, 6] | 2414,46 + 1980,53 | 189,8636 |
+| [6, 7] | 1980,53 + 1658,59 | 157,2100 |
+| [7, 8] | 1658,59 + 1457,81 | 134,6285 |
+| [8, 9] | 1457,81 + 1329,45 | 120,4096 |
+| [9, 10] | 1329,45 + 1376,21 | 116,8845 |
+| [10, 11] | 1376,21 + 1533,62 | 125,7047 |
+| [11, 12] | 1533,62 + 1488,36 | 130,5495 |
+
+**V = 2652,2549 Mm³**
+
+**Interpretación:** por el río pasaron cerca de 2652 Mm³ en 12 días, un caudal medio de unos 2558 m³/s, casi 10 veces el caudal previo al temporal.
+
+### P4.2 Simpson (6 bloques)
+
+Por bloque: V = (h/3)(Q₀ + 4Q₁ + Q₂)
+
+| Bloque [días] | Suma ponderada [m³/s] | V [Mm³] |
+| --- | --- | --- |
+| [0, 2] | 1072,99 + 4 · 3442,50 + 5481,77 | 585,3531 |
+| [2, 4] | 5481,77 + 4 · 5210,95 + 3530,83 | 859,8643 |
+| [4, 6] | 3530,83 + 4 · 2414,46 + 1980,53 | 436,8730 |
+| [6, 8] | 1980,53 + 4 · 1658,59 + 1457,81 | 290,0938 |
+| [8, 10] | 1457,81 + 4 · 1329,45 + 1376,21 | 234,7724 |
+| [10, 12] | 1376,21 + 4 · 1533,62 + 1488,36 | 259,1726 |
+
+**V = 2666,1292 Mm³**
+
+**Interpretación:**Simpson da 13,8743 Mm³ más que el trapecio (≈ 0,5 %). La diferencia es pequeña y viene de que Simpson ajusta parábolas, que siguen mejor la curvatura de la crecida que las rectas.
+
+### P4.3 Simpson 3/8 (4 bloques)
+
+Por bloque: V = (3h/8)(Q₀ + 3Q₁ + 3Q₂ + Q₃)
+
+| Bloque [días] | Suma ponderada [m³/s] | V [Mm³] |
+| --- | --- | --- |
+| [0, 3] | 1072,99 + 3 · 3442,50 + 3 · 5481,77 + 5210,95 | 1071,0387 |
+| [3, 6] | 5210,95 + 3 · 3530,83 + 3 · 2414,46 + 1980,53 | 810,8861 |
+| [6, 9] | 1980,53 + 3 · 1658,59 + 3 · 1457,81 + 1329,45 | 410,1574 |
+| [9, 12] | 1329,45 + 3 · 1376,21 + 3 · 1533,62 + 1488,36 | 374,1325 |
+
+**V = 2666,2148 Mm³**
+
+**Interpretación:** difiere de Simpson en solo 0,0857 Mm³. Las dos reglas tienen error del mismo orden, por lo que es esperable que casi coincidan.
+
+### P4.4 Newton-Cotes n = 4 (3 bloques)
+
+Por bloque: V = (2h/45)(7Q₀ + 32Q₁ + 12Q₂ + 32Q₃ + 7Q₄)
+
+| Bloque [días] | Suma ponderada [m³/s] | V [Mm³] |
+| --- | --- | --- |
+| [0, 4] | 7 · 1072,99 + 32 · 3442,50 + 12 · 5481,77 + 32 · 5210,95 + 7 · 3530,83 | 1439,6866 |
+| [4, 8] | 7 · 3530,83 + 32 · 2414,46 + 12 · 1980,53 + 32 · 1658,59 + 7 · 1457,81 | 725,8538 |
+| [8, 12] | 7 · 1457,81 + 32 · 1329,45 + 12 · 1376,21 + 32 · 1533,62 + 7 · 1488,36 | 494,4228 |
+
+**V = 2659,9633 Mm³**
+
+**Interpretación:** queda entre el trapecio y los dos Simpson (6,1659 Mm³ menos que Simpson). Aunque es la de mayor orden, no hay evidencia de que sea la más exacta, porque los datos no describen una curva suave.
+
+### P4.5 Exceso respecto del caudal sin temporal
+
+V_base = 268,15 m³/s · 12 · 86400 s = 278,0179 Mm³
+
+Exceso = 2666,1292 − 278,0179 = **2388,1113 Mm³**
+
+Respecto de Colbún: 2388,1113 / 1544 · 100 = **154,6704 %**
+
+**Interpretación:** el exceso equivale a más de un embalse Colbún y medio. Ese volumen no se podría haber almacenado completo en él, ni siquiera partiendo vacío, lo que muestra la magnitud de la crecida.
+
+---
 
 ## Pregunta 5 — Volúmenes llovidos y análisis crítico
 
-_(pendiente)_
+### P5.1 Volumen total sobre Talca
+
+V = P(96) · A = 0,1558 m · 232000000 m² = **36145600,0000 m³**
+
+Piscinas olímpicas: 36145600,0000 / 2500 = **14458,2400**
+
+**Interpretación:** sobre Talca cayeron unos 36,1 millones de m³, cerca del 1,5 % del exceso que llevó el Maule. Es esperable, porque el río recoge agua de una cuenca mucho mayor que la comuna.
+
+### P5.2 Lluvia del 23 y del 24 de junio
+
+23 jun = P(48) − P(24) y 24 jun = P(72) − P(48), con P(24) = 54,6 mm y P(72) = 114,8 mm.
+
+| P(48) [mm] | 23 jun [mm] | 24 jun [mm] |
+| --- | --- | --- |
+| Estimado: 82,9100 | 82,9100 − 54,6 = 28,3100 | 114,8 − 82,9100 = 31,8900 |
+| Real: 82,4000 | 82,4000 − 54,6 = 27,8000 | 114,8 − 82,4000 = 32,4000 |
+| Cambio | −0,5100 | +0,5100 |
+
+**Interpretación:** al usar el dato real, el 23 de junio baja 0,5100 mm y el 24 sube lo mismo, porque P(48) separa ambos días. El total de los dos días (60,2 mm) no cambia.
+
+### P5.3 P(96) − P(0) como integral
+
+sumar la intensidad en el tiempo devuelve la lluvia acumulada. En la Pregunta 3 se hizo el camino de derivar (de acumulado a tasa) y en la Pregunta 4 el de integrar (de tasa, el caudal, a volumen).
+
+### P5.4 Volumen más confiable
+
+El más confiable es Simpson (2666,1292 Mm³): su error es de orden h⁴, mejor que el h² del trapecio, y casi coincide con Simpson 3/8. Newton-Cotes n = 4 tiene orden h⁶, pero esa ventaja exige una función suave, y la crecida cambia bruscamente. Además, los datos son promedios diarios, así que las cuatro reglas son aproximaciones y difieren en menos de 0,6 %.
 
 ---
 
@@ -170,6 +335,11 @@ _(pendiente)_
 | --- | ----------------- | -------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------- |
 | 1   | Datos (Tabla 1)   | Claude (Anthropic)   | "puedes ordenar estos datos en un csv, por favor" (con la Tabla 1 pegada)              | CSV de lluvia                                     | Comparamos los datos entregados por el profesor con los que nos entrego la IA. |
 | 2   | Datos (Tabla 2)   | Claude (Anthropic)   | "puedes ordenar estos datos en un csv tambien, por favor" (con la Tabla 2 pegada)      | CSV de caudal                                     | Comparamos los datos entregados por el profesor con los que nos entrego la IA. |
-| 3   | P1 y P2           | Claude (Anthropic)   | "Se puede aprovechar interpolation.py para hacer p1 y p2, no' como podemos adaptarlo?" | Scripts p1_newton.py y p2_vandermonde_lagrange.py | Comparar los resultados                                                        |
+| 3   | P1 y P2           | Claude (Anthropic)   | "Se puede aprovechar interpolation.py para hacer p1 y p2, no? como podemos adaptarlo?" | Scripts p1_newton.py y p2_vandermonde_lagrange.py | Comparar los resultados                                                        |
+| 4 | P3.2 | Claude (Anthropic) | "me dio el siguiente error, por si acaso, estos son los csv que utilicé [se adjuntó el error KeyError: 79]" | Filas t = 77 y t = 79 del CSV | Se encontraron y agregaron datos faltantes al CSV de lluvia, comprobados luego con los datos de la guia |
+| 5 | P4, P5 | Claude (Anthropic) | "Por que p4 y p5 no generan los resultados que deberían?" | Código que guarda en results/ | Se arreglaron unos errores de typeo en los print de P4 y P5 |
+| 6 | Repositorio | Claude (Anthropic) | "como deshago un git add? añadí uno de los archivos de prueba por error en vez del final" | Comando git restore --staged | Comando utilizado para deshacer un git add erroneo |
 
 **Límites o errores de la IA detectados:**
+- Errores minimos con valores equivocados al utilizar ciertas formulas.
+- Valores faltantes luego de ordenar los datos en el CSV "lluvia_talca.csv"
